@@ -10,9 +10,11 @@ import 'package:account_new/providers/saved_filter_provider.dart';
 import 'package:account_new/providers/settings_provider.dart';
 import 'package:account_new/providers/transaction_provider.dart';
 import 'package:account_new/screens/detail/transaction_edit_screen.dart';
+import 'package:account_new/utils/constants.dart';
 import 'package:account_new/utils/date_x.dart';
 import 'package:account_new/widgets/filter_sheet.dart';
 import 'package:account_new/widgets/immersive.dart';
+import 'package:account_new/widgets/ios_chrome.dart';
 import 'package:account_new/widgets/transaction_tile.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -67,10 +69,71 @@ class _SearchFilterScreenState extends State<SearchFilterScreen> {
     });
   }
 
+  String? _activeQuickKey;
+
+  List<({String key, String label, TxFilter filter})> _quickPresets(
+      AppLocalizations t) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final weekStart = today.subtract(Duration(days: today.weekday - 1));
+    final monthStart = DateTime(now.year, now.month, 1);
+    final monthEnd = DateTime(now.year, now.month + 1, 0);
+    final isEn = t.languageCode == 'en';
+    return [
+      (
+        key: 'this_week',
+        label: isEn ? 'This week' : '本周',
+        filter: TxFilter(
+          startDate: DateX.toDateString(weekStart),
+          endDate: DateX.toDateString(today),
+        ),
+      ),
+      (
+        key: 'large_month',
+        label: isEn ? 'Large (≥¥100)' : '本月大额',
+        filter: TxFilter(
+          startDate: DateX.toDateString(monthStart),
+          endDate: DateX.toDateString(monthEnd),
+          minCents: 10000,
+        ),
+      ),
+      (
+        key: 'expense_only',
+        label: isEn ? 'Expense only' : '仅支出',
+        filter: const TxFilter(types: {TxType.expense}),
+      ),
+      (
+        key: 'uncategorized',
+        label: isEn ? 'Uncategorized' : '未分类',
+        filter: const TxFilter(categoryIds: {-1}),
+      ),
+    ];
+  }
+
+  void _applyQuickPreset(String key, TxFilter preset) {
+    if (_activeQuickKey == key) {
+      setState(() {
+        _activeQuickKey = null;
+        _filter = const TxFilter();
+      });
+      _searchController.clear();
+    } else {
+      setState(() {
+        _activeQuickKey = key;
+        _filter = preset;
+      });
+      _searchController.text = preset.keyword;
+    }
+    _runSearch();
+  }
+
   Future<void> _openFilter() async {
     final result = await showFilterSheet(context, _filter);
     if (result == null) return;
-    setState(() => _filter = result);
+    setState(() {
+      _activeQuickKey = null;
+      _filter = result;
+    });
     await _runSearch();
   }
 
@@ -130,9 +193,7 @@ class _SearchFilterScreenState extends State<SearchFilterScreen> {
 
   Future<void> _openEdit(TxRecord record) async {
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => TransactionEditScreen(record: record),
-      ),
+      appRoute<void>(TransactionEditScreen(record: record)),
     );
     await _runSearch();
   }
@@ -151,9 +212,8 @@ class _SearchFilterScreenState extends State<SearchFilterScreen> {
     final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      appBar: AppBar(
-        titleSpacing: 0,
-        title: SizedBox(
+      appBar: GlassAppBar(
+        titleWidget: SizedBox(
           height: 44,
           child: TextField(
             controller: _searchController,
@@ -161,11 +221,11 @@ class _SearchFilterScreenState extends State<SearchFilterScreen> {
             textInputAction: TextInputAction.search,
             decoration: InputDecoration(
               hintText: t.t('search_hint'),
-              prefixIcon: const Icon(Icons.search, size: 20),
+              prefixIcon: const Icon(Icons.search_rounded, size: 20),
               suffixIcon: _searchController.text.isEmpty
                   ? null
                   : IconButton(
-                      icon: const Icon(Icons.clear, size: 18),
+                      icon: const Icon(Icons.clear_rounded, size: 18),
                       onPressed: () {
                         _searchController.clear();
                         _onKeywordChanged('');
@@ -180,41 +240,53 @@ class _SearchFilterScreenState extends State<SearchFilterScreen> {
             label: Text('${_filter.activeCount}'),
             child: IconButton(
               onPressed: _openFilter,
-              icon: const Icon(Icons.tune),
+              icon: const Icon(Icons.tune_rounded, size: 22),
             ),
           ),
           IconButton(
             onPressed: _saveCurrentFilter,
-            icon: const Icon(Icons.bookmark_add_outlined),
+            icon: const Icon(Icons.bookmark_add_outlined, size: 22),
           ),
         ],
       ),
       body: Column(
         children: [
-          if (savedFilters.isNotEmpty)
-            SizedBox(
-              height: 48,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                children: [
-                  for (final saved in savedFilters)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8, top: 6, bottom: 6),
-                      child: InputChip(
-                        avatar: const Icon(Icons.bookmark, size: 16),
-                        label: Text(saved.name),
-                        onPressed: () {
-                          setState(() => _filter = saved.filter);
-                          _searchController.text = saved.filter.keyword;
-                          _runSearch();
-                        },
-                        onDeleted: () => _deleteSavedFilter(saved),
-                      ),
+          SizedBox(
+            height: 48,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              children: [
+                for (final preset in _quickPresets(t))
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8, top: 6, bottom: 6),
+                    child: ChoiceChip(
+                      label: Text(preset.label),
+                      selected: _activeQuickKey == preset.key,
+                      onSelected: (_) =>
+                          _applyQuickPreset(preset.key, preset.filter),
                     ),
-                ],
-              ),
+                  ),
+                for (final saved in savedFilters)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8, top: 6, bottom: 6),
+                    child: InputChip(
+                      avatar: const Icon(Icons.bookmark_rounded, size: 14),
+                      label: Text(saved.name),
+                      onPressed: () {
+                        setState(() {
+                          _activeQuickKey = null;
+                          _filter = saved.filter;
+                        });
+                        _searchController.text = saved.filter.keyword;
+                        _runSearch();
+                      },
+                      onDeleted: () => _deleteSavedFilter(saved),
+                    ),
+                  ),
+              ],
             ),
+          ),
           if (!_filter.isEmpty)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
@@ -229,7 +301,10 @@ class _SearchFilterScreenState extends State<SearchFilterScreen> {
                   ),
                   TextButton(
                     onPressed: () {
-                      setState(() => _filter = const TxFilter());
+                      setState(() {
+                        _activeQuickKey = null;
+                        _filter = const TxFilter();
+                      });
                       _searchController.clear();
                       _runSearch();
                     },
@@ -287,7 +362,7 @@ class _SearchFilterScreenState extends State<SearchFilterScreen> {
               ),
             ),
             Card(
-              margin: const EdgeInsets.symmetric(horizontal: 12),
+              margin: const EdgeInsets.symmetric(horizontal: 16),
               clipBehavior: Clip.antiAlias,
               child: Column(
                 children: [
@@ -301,7 +376,7 @@ class _SearchFilterScreenState extends State<SearchFilterScreen> {
                       onTap: () => _openEdit(records[i]),
                     ),
                     if (i != records.length - 1)
-                      const Divider(indent: 68, endIndent: 16),
+                      const Divider(indent: 74, endIndent: 16),
                   ],
                 ],
               ),

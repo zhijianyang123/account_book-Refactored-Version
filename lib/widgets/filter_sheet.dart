@@ -4,6 +4,7 @@ import 'package:account_new/providers/category_provider.dart';
 import 'package:account_new/utils/constants.dart';
 import 'package:account_new/utils/date_x.dart';
 import 'package:account_new/utils/money.dart';
+import 'package:account_new/widgets/date_pickers.dart';
 import 'package:account_new/widgets/immersive.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -60,11 +61,9 @@ class _FilterSheetState extends State<_FilterSheet> {
   }
 
   Future<void> _pickDate(bool isStart) async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: (isStart ? _startDate : _endDate) ?? DateTime.now(),
-      firstDate: DateTime(2000),
-      lastDate: DateTime(2100),
+    final picked = await showAppDatePicker(
+      context,
+      initial: (isStart ? _startDate : _endDate) ?? DateTime.now(),
     );
     if (picked == null) return;
     setState(() {
@@ -205,7 +204,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                     child: Column(
                       children: [
                         ListTile(
-                          leading: const Icon(Icons.event_outlined),
+                          leading: const Icon(Icons.calendar_today_outlined, size: 22),
                           title: Text(t.t('filter_start_date')),
                           trailing: Text(_startDate == null
                               ? t.t('filter_unlimited')
@@ -214,7 +213,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                         ),
                         const Divider(indent: 56, endIndent: 16),
                         ListTile(
-                          leading: const Icon(Icons.event_available_outlined),
+                          leading: const Icon(Icons.event_available_outlined, size: 22),
                           title: Text(t.t('filter_end_date')),
                           trailing: Text(_endDate == null
                               ? t.t('filter_unlimited')
@@ -245,7 +244,7 @@ class _FilterSheetState extends State<_FilterSheet> {
               Expanded(
                 child: OutlinedButton.icon(
                   onPressed: _reset,
-                  icon: const Icon(Icons.refresh),
+                  icon: const Icon(Icons.refresh_rounded, size: 20),
                   label: Text(t.t('common_reset')),
                 ),
               ),
@@ -253,7 +252,7 @@ class _FilterSheetState extends State<_FilterSheet> {
               Expanded(
                 child: FilledButton.icon(
                   onPressed: _apply,
-                  icon: const Icon(Icons.check),
+                  icon: const Icon(Icons.check_rounded, size: 20),
                   label: Text(t.t('common_apply')),
                 ),
               ),

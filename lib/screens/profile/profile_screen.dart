@@ -8,7 +8,7 @@ import 'package:account_new/screens/manage/category_manage_screen.dart';
 import 'package:account_new/screens/settings/about_screen.dart';
 import 'package:account_new/screens/settings/settings_screen.dart';
 import 'package:account_new/utils/money.dart';
-import 'package:account_new/widgets/immersive.dart';
+import 'package:account_new/widgets/ios_chrome.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -17,10 +17,10 @@ class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
   void _open(BuildContext context, Widget screen) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => screen),
-    );
+    Navigator.of(context).push(appRoute<void>(screen));
   }
+
+  static const double _topOverlayHeight = 148;
 
   @override
   Widget build(BuildContext context) {
@@ -31,82 +31,69 @@ class ProfileScreen extends StatelessWidget {
 
     final expenseColor = Color(settings.expenseColor);
     final incomeColor = Color(settings.incomeColor);
+    final topPad = MediaQuery.paddingOf(context).top + _topOverlayHeight;
 
-    return SafeArea(
-      bottom: false,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(12, 12, 12, 120),
-        children: [
-          _topCard(context, t, stats, expenseColor, incomeColor),
-          const SizedBox(height: 18),
-          _groupLabel(context, t.t('group_records')),
-          _group([
-            _row(
-              context,
-              Icons.category_outlined,
-              t.t('category_manage'),
-              () => _open(context, const CategoryManageScreen()),
-            ),
-          ]),
-          _groupLabel(context, t.t('group_plan')),
-          _group([
-            _row(
-              context,
-              Icons.savings_outlined,
-              t.t('budget_manage'),
-              () => _open(context, const BudgetManageScreen()),
-            ),
-          ]),
-          _groupLabel(context, t.t('group_data')),
-          _group([
-            _row(
-              context,
-              Icons.folder_outlined,
-              t.t('data_manage'),
-              () => _open(context, const DataManageScreen()),
-              subtitle: t.t('data_manage_sub'),
-            ),
-          ]),
-          _groupLabel(context, t.t('group_settings')),
-          _group([
-            _row(
-              context,
-              Icons.settings_outlined,
-              t.t('app_settings'),
-              () => _open(context, const SettingsScreen()),
-            ),
-            _row(
-              context,
-              Icons.info_outline,
-              t.t('about'),
-              () => _open(context, const AboutScreen()),
-            ),
-          ]),
-        ],
-      ),
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: ListView(
+            padding: EdgeInsets.fromLTRB(
+                16, topPad, 16, DockSpec.extent(context) + 24),
+            children: [
+              _group([
+                _row(
+                  context,
+                  Icons.category_outlined,
+                  t.t('category_manage'),
+                  () => _open(context, const CategoryManageScreen()),
+                ),
+                _row(
+                  context,
+                  Icons.savings_outlined,
+                  t.t('budget_manage'),
+                  () => _open(context, const BudgetManageScreen()),
+                ),
+                _row(
+                  context,
+                  Icons.folder_outlined,
+                  t.t('data_manage'),
+                  () => _open(context, const DataManageScreen()),
+                  subtitle: t.t('data_manage_sub'),
+                ),
+                _row(
+                  context,
+                  Icons.settings_outlined,
+                  t.t('app_settings'),
+                  () => _open(context, const SettingsScreen()),
+                ),
+                _row(
+                  context,
+                  Icons.info_outline,
+                  t.t('about'),
+                  () => _open(context, const AboutScreen()),
+                ),
+              ]),
+            ],
+          ),
+        ),
+        Positioned(
+          left: 0,
+          right: 0,
+          top: 0,
+          child: _topCard(context, t, stats, expenseColor, incomeColor),
+        ),
+      ],
     );
   }
 
   Widget _topCard(BuildContext context, AppLocalizations t, StatsProvider stats,
       Color expenseColor, Color incomeColor) {
     final scheme = Theme.of(context).colorScheme;
-    return LightFollowCard(
-      padding: const EdgeInsets.fromLTRB(18, 16, 12, 18),
+    return FloatingTopPanel(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Row(
-            children: [
-              Text(t.t('profile_title'),
-                  style: const TextStyle(
-                      fontSize: 16, fontWeight: FontWeight.w600)),
-              const Spacer(),
-              IconButton(
-                onPressed: () => _open(context, const SettingsScreen()),
-                icon: const Icon(Icons.settings_outlined),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
           Row(
             children: [
               _stat(t.t('profile_this_month_expense'),
@@ -123,7 +110,7 @@ class ProfileScreen extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           Row(
             children: [
               _stat(
@@ -145,31 +132,19 @@ class ProfileScreen extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(label,
-              style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
+              style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant)),
           const SizedBox(height: 4),
           FittedBox(
             child: Text(
               cents == null ? '—' : Money.formatBalance(cents),
               style: TextStyle(
-                  fontSize: 16, fontWeight: FontWeight.w600, color: color),
+                  fontSize: 17, fontWeight: FontWeight.w600, color: color),
             ),
           ),
         ],
       ),
     );
   }
-
-  Widget _groupLabel(BuildContext context, String text) => Padding(
-        padding: const EdgeInsets.only(left: 6, top: 14, bottom: 6),
-        child: Text(
-          text,
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
-        ),
-      );
 
   Widget _group(List<Widget> children) => Card(
         clipBehavior: Clip.antiAlias,
@@ -178,7 +153,7 @@ class ProfileScreen extends StatelessWidget {
             for (var i = 0; i < children.length; i++) ...[
               children[i],
               if (i != children.length - 1)
-                const Divider(indent: 56, endIndent: 16),
+                const Divider(indent: 72, endIndent: 16),
             ],
           ],
         ),
@@ -186,11 +161,34 @@ class ProfileScreen extends StatelessWidget {
 
   Widget _row(BuildContext context, IconData icon, String title,
       VoidCallback onTap, {String? subtitle}) {
+    final scheme = Theme.of(context).colorScheme;
     return ListTile(
-      leading: Icon(icon, color: Theme.of(context).colorScheme.primary),
-      title: Text(title),
-      subtitle: subtitle == null ? null : Text(subtitle),
-      trailing: const Icon(Icons.chevron_right, size: 20),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      leading: Container(
+        width: 44,
+        height: 44,
+        decoration: BoxDecoration(
+          color: scheme.primaryContainer,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        alignment: Alignment.center,
+        child: Icon(icon, color: scheme.onPrimaryContainer, size: 22),
+      ),
+      title: Text(
+        title,
+        style: TextStyle(
+          fontSize: 16,
+          fontWeight: FontWeight.w600,
+          color: scheme.onSurface,
+        ),
+      ),
+      subtitle: subtitle == null
+          ? null
+          : Text(
+              subtitle,
+              style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
+            ),
+      trailing: Icon(Icons.chevron_right_rounded, color: scheme.outline),
       onTap: onTap,
     );
   }

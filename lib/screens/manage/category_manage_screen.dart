@@ -5,6 +5,7 @@ import 'package:account_new/providers/stats_provider.dart';
 import 'package:account_new/utils/app_icons.dart';
 import 'package:account_new/utils/constants.dart';
 import 'package:account_new/widgets/immersive.dart';
+import 'package:account_new/widgets/ios_chrome.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -26,11 +27,11 @@ class _CategoryManageScreenState extends State<CategoryManageScreen> {
         provider.byType(_type).where((c) => c.parentId == null).toList();
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(t.t('category_manage')),
+      appBar: GlassAppBar(
+        title: t.t('category_manage'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.add),
+            icon: const Icon(Icons.add_rounded, size: 26),
             onPressed: () => _openForm(context, type: _type),
           ),
         ],
@@ -39,24 +40,18 @@ class _CategoryManageScreenState extends State<CategoryManageScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-            child: SegmentedButton<String>(
-              segments: [
-                ButtonSegment(
-                    value: TxType.expense,
-                    label: Text(t.t('category_expense_tab'))),
-                ButtonSegment(
-                    value: TxType.income,
-                    label: Text(t.t('category_income_tab'))),
-              ],
-              selected: {_type},
-              showSelectedIcon: false,
-              onSelectionChanged: (value) =>
-                  setState(() => _type = value.first),
+            child: IOSSegmented<String>(
+              items: {
+                TxType.expense: t.t('category_expense_tab'),
+                TxType.income: t.t('category_income_tab'),
+              },
+              value: _type,
+              onChanged: (value) => setState(() => _type = value),
             ),
           ),
           Expanded(
             child: ReorderableListView.builder(
-              padding: const EdgeInsets.fromLTRB(12, 4, 12, 40),
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 40),
               itemCount: topLevel.length,
               onReorder: (oldIndex, newIndex) async {
                 if (newIndex > oldIndex) newIndex -= 1;
@@ -136,7 +131,8 @@ class _CategoryManageScreenState extends State<CategoryManageScreen> {
           ],
         ],
       ),
-      trailing: const Icon(Icons.drag_handle, size: 20),
+      trailing: Icon(Icons.drag_handle_rounded,
+          size: 20, color: Theme.of(context).colorScheme.outline),
     );
   }
 
@@ -293,11 +289,13 @@ class _CategoryFormState extends State<_CategoryForm> {
                     ],
                   ),
                   const SizedBox(height: 8),
-                  SwitchListTile(
+                  ListTile(
                     contentPadding: EdgeInsets.zero,
                     title: Text(t.t('category_hide')),
-                    value: _isHidden,
-                    onChanged: (value) => setState(() => _isHidden = value),
+                    trailing: Switch(
+                      value: _isHidden,
+                      onChanged: (value) => setState(() => _isHidden = value),
+                    ),
                   ),
                   _label(t.t('category_icon')),
                   SizedBox(
@@ -350,7 +348,7 @@ class _CategoryFormState extends State<_CategoryForm> {
                   child: OutlinedButton.icon(
                     onPressed: _delete,
                     icon: Icon(Icons.delete_outline,
-                        color: Theme.of(context).colorScheme.error),
+                        size: 20, color: Theme.of(context).colorScheme.error),
                     label: Text(t.t('common_delete'),
                         style: TextStyle(
                             color: Theme.of(context).colorScheme.error)),
@@ -361,7 +359,7 @@ class _CategoryFormState extends State<_CategoryForm> {
               Expanded(
                 child: FilledButton.icon(
                   onPressed: _save,
-                  icon: const Icon(Icons.check),
+                  icon: const Icon(Icons.check_rounded, size: 20),
                   label: Text(t.t('common_save')),
                 ),
               ),

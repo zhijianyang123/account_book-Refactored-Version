@@ -11,11 +11,13 @@ import 'package:account_new/screens/detail/transaction_edit_screen.dart';
 import 'package:account_new/utils/date_x.dart';
 import 'package:account_new/utils/money.dart';
 import 'package:account_new/widgets/category_picker_sheet.dart';
+import 'package:account_new/widgets/date_pickers.dart';
 import 'package:account_new/widgets/filter_sheet.dart';
 import 'package:account_new/widgets/immersive.dart';
+import 'package:account_new/widgets/ios_chrome.dart';
 import 'package:account_new/widgets/transaction_tile.dart';
-import 'package:account_new/widgets/wheel_pickers.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 class _Summary {
@@ -56,22 +58,18 @@ class _DetailScreenState extends State<DetailScreen> {
 
   Future<void> _openEdit([TxRecord? record]) async {
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => TransactionEditScreen(record: record),
-      ),
+      appRoute<void>(TransactionEditScreen(record: record)),
     );
   }
 
   Future<void> _openSearch(TxFilter filter) async {
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => SearchFilterScreen(initialFilter: filter),
-      ),
+      appRoute<void>(SearchFilterScreen(initialFilter: filter)),
     );
   }
 
   Future<void> _pickMonth(TransactionProvider tx) async {
-    final picked = await showMonthWheelPicker(
+    final picked = await showAppMonthPicker(
       context,
       initial: tx.selectedMonth,
     );
@@ -86,6 +84,7 @@ class _DetailScreenState extends State<DetailScreen> {
   }
 
   Future<void> _delete(TxRecord record) async {
+    HapticFeedback.mediumImpact();
     final provider = context.read<TransactionProvider>();
     final stats = context.read<StatsProvider>();
     await provider.delete(record.id!);
@@ -149,45 +148,77 @@ class _DetailScreenState extends State<DetailScreen> {
     showBriefSnack(context, t.t('detail_category_updated'));
   }
 
+  static const double _topOverlayHeight = 148;
+
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     final settings = context
         .select<SettingsProvider, AppSettings>((provider) => provider.settings);
+    final topPad = MediaQuery.paddingOf(context).top +
+        _topOverlayHeight +
+        (_selecting ? 28 : 0);
 
-    return SafeArea(
-      bottom: false,
-      child: Column(
-        children: [
-          _TopBar(
-            onSearch: () => _openSearch(
-              context.read<TransactionProvider>().filter,
-            ),
-            onFilter: _openFilter,
-            onPickMonth: () => _pickMonth(context.read<TransactionProvider>()),
-          ),
-          _OverviewCard(
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: _TransactionList(
+            topPadding: topPad,
             expenseColor: Color(settings.expenseColor),
             incomeColor: Color(settings.incomeColor),
+            selectionMode: _selecting,
+            selected: _selected,
+            onToggle: (id) => _mutateSelection(() {
+              if (!_selected.remove(id)) _selected.add(id);
+            }),
+            onEnterSelection: (id) {
+              HapticFeedback.mediumImpact();
+              _mutateSelection(() => _selected.add(id));
+            },
+            onOpen: _openEdit,
+            onDelete: _delete,
           ),
-          if (_selecting) _selectionHeader(t),
-          Expanded(
-            child: _TransactionList(
-              expenseColor: Color(settings.expenseColor),
-              incomeColor: Color(settings.incomeColor),
-              selectionMode: _selecting,
-              selected: _selected,
-              onToggle: (id) => _mutateSelection(() {
-                if (!_selected.remove(id)) _selected.add(id);
-              }),
-              onEnterSelection: (id) => _mutateSelection(() => _selected.add(id)),
-              onOpen: _openEdit,
-              onDelete: _delete,
-            ),
+        ),
+        Positioned(
+          left: 0,
+          right: 0,
+          top: 0,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              FloatingTopPanel(
+                padding: const EdgeInsets.fromLTRB(8, 6, 8, 12),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _TopBar(
+                      onSearch: () => _openSearch(
+                        context.read<TransactionProvider>().filter,
+                      ),
+                      onFilter: _openFilter,
+                      onPickMonth: () =>
+                          _pickMonth(context.read<TransactionProvider>()),
+                    ),
+                    const SizedBox(height: 6),
+                    _OverviewCard(
+                      expenseColor: Color(settings.expenseColor),
+                      incomeColor: Color(settings.incomeColor),
+                    ),
+                  ],
+                ),
+              ),
+              if (_selecting) _selectionHeader(t),
+            ],
           ),
-          if (_selecting) _selectionBar(t),
-        ],
-      ),
+        ),
+        if (_selecting)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: _selectionBar(t),
+          ),
+      ],
     );
   }
 
@@ -209,17 +240,15 @@ class _DetailScreenState extends State<DetailScreen> {
   }
 
   Widget _selectionBar(AppLocalizations t) {
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
-        child: Card(
+    return Padding(
+      padding: EdgeInsets.fromLTRB(12, 4, 12, 8 + DockSpec.extent(context)),
+      child: Card(
           child: Row(
             children: [
               Expanded(
                 child: TextButton.icon(
                   onPressed: _batchChangeCategory,
-                  icon: const Icon(Icons.category_outlined),
+                  icon: const Icon(Icons.category_outlined, size: 20),
                   label: Text(t.t('detail_change_category')),
                 ),
               ),
@@ -227,7 +256,7 @@ class _DetailScreenState extends State<DetailScreen> {
                 child: TextButton.icon(
                   onPressed: _batchDelete,
                   icon: Icon(Icons.delete_outline,
-                      color: Theme.of(context).colorScheme.error),
+                      size: 20, color: Theme.of(context).colorScheme.error),
                   label: Text(
                     t.t('common_delete'),
                     style: TextStyle(
@@ -238,14 +267,13 @@ class _DetailScreenState extends State<DetailScreen> {
               Expanded(
                 child: TextButton.icon(
                   onPressed: () => _mutateSelection(_selected.clear),
-                  icon: const Icon(Icons.close),
+                  icon: const Icon(Icons.close_rounded, size: 20),
                   label: Text(t.t('common_cancel')),
                 ),
               ),
             ],
           ),
         ),
-      ),
     );
   }
 }
@@ -264,54 +292,64 @@ class _TopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
     final filterCount = context.select<TransactionProvider, int>(
         (provider) => provider.filter.activeCount);
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
-      child: Row(
-        children: [
-          IconButton(
-            onPressed: () => context.read<TransactionProvider>().previousMonth(),
-            icon: const Icon(Icons.chevron_left),
-          ),
-          Expanded(
-            child: Center(
-              child: Selector<TransactionProvider, DateTime>(
-                selector: (_, provider) => provider.selectedMonth,
-                builder: (context, month, _) => TextButton.icon(
-                  onPressed: onPickMonth,
-                  iconAlignment: IconAlignment.end,
-                  icon: const Icon(Icons.expand_more, size: 18),
-                  label: Text(
-                    DateX.monthLabel(month, t.languageCode),
-                    style: const TextStyle(
-                        fontSize: 17, fontWeight: FontWeight.w600),
-                  ),
-                ),
+    return Row(
+      children: [
+        IconButton(
+          onPressed: () => context.read<TransactionProvider>().previousMonth(),
+          visualDensity: VisualDensity.compact,
+          icon: Icon(Icons.chevron_left_rounded,
+              size: 20, color: scheme.primary),
+        ),
+        Selector<TransactionProvider, DateTime>(
+          selector: (_, provider) => provider.selectedMonth,
+          builder: (context, month, _) => TextButton.icon(
+            onPressed: onPickMonth,
+            iconAlignment: IconAlignment.end,
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            icon: Icon(Icons.expand_more_rounded,
+                size: 16, color: scheme.onSurfaceVariant),
+            label: Text(
+              DateX.monthLabel(month, t.languageCode),
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: scheme.onSurface,
               ),
             ),
           ),
-          IconButton(
-            onPressed: () => context.read<TransactionProvider>().nextMonth(),
-            icon: const Icon(Icons.chevron_right),
+        ),
+        IconButton(
+          onPressed: () => context.read<TransactionProvider>().nextMonth(),
+          visualDensity: VisualDensity.compact,
+          icon: Icon(Icons.chevron_right_rounded,
+              size: 20, color: scheme.primary),
+        ),
+        const Spacer(),
+        IconButton(
+          onPressed: onSearch,
+          visualDensity: VisualDensity.compact,
+          icon: const Icon(Icons.search_rounded, size: 22),
+          tooltip: t.t('search_title'),
+        ),
+        Badge(
+          isLabelVisible: filterCount > 0,
+          label: Text('$filterCount'),
+          child: IconButton(
+            onPressed: onFilter,
+            visualDensity: VisualDensity.compact,
+            icon: const Icon(Icons.tune_rounded, size: 22),
+            tooltip: t.t('filter_title'),
           ),
-          IconButton(
-            onPressed: onSearch,
-            icon: const Icon(Icons.search),
-            tooltip: t.t('search_title'),
-          ),
-          Badge(
-            isLabelVisible: filterCount > 0,
-            label: Text('$filterCount'),
-            child: IconButton(
-              onPressed: onFilter,
-              icon: const Icon(Icons.tune),
-              tooltip: t.t('filter_title'),
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -332,23 +370,20 @@ class _OverviewCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
-      child: LightFollowCard(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
-        child: Row(
-          children: [
-            _stat(t.t('income'), summary.income, incomeColor, scheme),
-            _divider(scheme),
-            _stat(t.t('expense'), summary.expense, expenseColor, scheme),
-            _divider(scheme),
-            _stat(
-              t.t('balance'),
-              summary.balance,
-              summary.balance < 0 ? expenseColor : scheme.onSurface,
-              scheme,
-            ),
-          ],
-        ),
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+      child: Row(
+        children: [
+          _stat(t.t('income'), summary.income, incomeColor, scheme),
+          _divider(scheme),
+          _stat(t.t('expense'), summary.expense, expenseColor, scheme),
+          _divider(scheme),
+          _stat(
+            t.t('balance'),
+            summary.balance,
+            summary.balance < 0 ? expenseColor : scheme.onSurface,
+            scheme,
+          ),
+        ],
       ),
     );
   }
@@ -381,6 +416,7 @@ class _OverviewCard extends StatelessWidget {
 
 class _TransactionList extends StatelessWidget {
   const _TransactionList({
+    required this.topPadding,
     required this.expenseColor,
     required this.incomeColor,
     required this.selectionMode,
@@ -391,6 +427,7 @@ class _TransactionList extends StatelessWidget {
     required this.onDelete,
   });
 
+  final double topPadding;
   final Color expenseColor;
   final Color incomeColor;
   final bool selectionMode;
@@ -431,9 +468,15 @@ class _TransactionList extends StatelessWidget {
 
     final days = grouped.entries.toList(growable: false);
     return CustomScrollView(
+      cacheExtent: 600,
       slivers: [
         SliverPadding(
-          padding: const EdgeInsets.fromLTRB(12, 0, 12, 120),
+          padding: EdgeInsets.fromLTRB(
+            16,
+            topPadding,
+            16,
+            DockSpec.extent(context) + 24,
+          ),
           sliver: SliverList.builder(
             itemCount: days.length,
             itemBuilder: (context, index) {
@@ -447,27 +490,29 @@ class _TransactionList extends StatelessWidget {
                   .where((r) => r.type == 'income')
                   .fold<int>(0, (sum, r) => sum + r.amountCents);
 
-              return Padding(
-                padding: const EdgeInsets.only(top: 10),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _dayHeader(
-                        context, t, date, expense, income),
-                    const SizedBox(height: 4),
-                    Card(
-                      clipBehavior: Clip.antiAlias,
-                      child: Column(
-                        children: [
-                          for (var i = 0; i < records.length; i++) ...[
-                            _buildTile(context, t, categories, records[i]),
-                            if (i != records.length - 1)
-                              const Divider(indent: 68, endIndent: 16),
+              return RepaintBoundary(
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _dayHeader(
+                          context, t, date, expense, income),
+                      const SizedBox(height: 4),
+                      Card(
+                        clipBehavior: Clip.antiAlias,
+                        child: Column(
+                          children: [
+                            for (var i = 0; i < records.length; i++) ...[
+                              _buildTile(context, t, categories, records[i]),
+                              if (i != records.length - 1)
+                                const Divider(indent: 74, endIndent: 16),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               );
             },
@@ -533,7 +578,14 @@ class _TransactionList extends StatelessWidget {
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 24),
         color: Theme.of(context).colorScheme.error,
-        child: const Icon(Icons.delete, color: Colors.white),
+        child: Text(
+          t.t('common_delete'),
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 15,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
       ),
       child: tile,
     );

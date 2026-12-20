@@ -4,6 +4,7 @@ import 'package:account_new/providers/stats_provider.dart';
 import 'package:account_new/screens/settings/about_screen.dart';
 import 'package:account_new/utils/constants.dart';
 import 'package:account_new/widgets/immersive.dart';
+import 'package:account_new/widgets/ios_chrome.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -17,27 +18,39 @@ class SettingsScreen extends StatelessWidget {
     required String Function(T) labelOf,
     required T current,
   }) {
+    final scheme = Theme.of(context).colorScheme;
     return showImmersiveSheet<T>(
       context: context,
       builder: (sheetContext) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            const SizedBox(height: 10),
+            Container(
+              width: 36,
+              height: 5,
+              decoration: BoxDecoration(
+                color: scheme.outlineVariant,
+                borderRadius: BorderRadius.circular(2.5),
+              ),
+            ),
             Padding(
               padding: const EdgeInsets.all(16),
               child: Text(title,
                   style: const TextStyle(
                       fontSize: 17, fontWeight: FontWeight.w600)),
             ),
-            for (final option in options)
+            for (var i = 0; i < options.length; i++) ...[
+              if (i > 0) const Divider(indent: 16, endIndent: 16),
               ListTile(
-                title: Text(labelOf(option)),
-                trailing: option == current
-                    ? Icon(Icons.check,
-                        color: Theme.of(context).colorScheme.primary)
+                title: Text(labelOf(options[i])),
+                trailing: options[i] == current
+                    ? Icon(Icons.check_rounded,
+                        color: scheme.primary, size: 20)
                     : null,
-                onTap: () => Navigator.of(sheetContext).pop(option),
+                onTap: () => Navigator.of(sheetContext).pop(options[i]),
               ),
+            ],
             const SizedBox(height: 12),
           ],
         ),
@@ -46,6 +59,7 @@ class SettingsScreen extends StatelessWidget {
   }
 
   Future<int?> _pickColor(BuildContext context, int current) {
+    final scheme = Theme.of(context).colorScheme;
     return showImmersiveSheet<int>(
       context: context,
       builder: (sheetContext) => SafeArea(
@@ -74,10 +88,7 @@ class SettingsScreen extends StatelessWidget {
                           color: Color(int.parse(raw)),
                           shape: BoxShape.circle,
                           border: current == int.parse(raw)
-                              ? Border.all(
-                                  color:
-                                      Theme.of(context).colorScheme.primary,
-                                  width: 3)
+                              ? Border.all(color: scheme.primary, width: 3)
                               : null,
                         ),
                       ),
@@ -96,14 +107,13 @@ class SettingsScreen extends StatelessWidget {
     final t = AppLocalizations.of(context);
     final provider = context.watch<SettingsProvider>();
     final settings = provider.settings;
-    final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      appBar: AppBar(title: Text(t.t('settings_title'))),
+      appBar: GlassAppBar(title: t.t('settings_title')),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 40),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 40),
         children: [
-          _section(t.t('settings_general'), scheme),
+          IOSSectionHeader(t.t('settings_general')),
           _card([
             _optionRow(context, t.t('settings_theme'),
                 _themeLabel(t, settings.themeMode), () async {
@@ -169,7 +179,7 @@ class SettingsScreen extends StatelessWidget {
               if (value != null) await provider.setDefaultTxType(value);
             }),
           ]),
-          _section(t.t('settings_recording'), scheme),
+          IOSSectionHeader(t.t('settings_recording')),
           _card([
             _switchRow(context, t.t('settings_save_and_continue'),
                 settings.saveAndContinue, provider.setSaveAndContinue),
@@ -178,7 +188,7 @@ class SettingsScreen extends StatelessWidget {
             _switchRow(context, t.t('settings_auto_zero'), settings.autoZero,
                 provider.setAutoZero),
           ]),
-          _section(t.t('settings_color_scheme'), scheme),
+          IOSSectionHeader(t.t('settings_color_scheme')),
           _card([
             _colorRow(context, t.t('settings_expense_color'),
                 Color(settings.expenseColor), () async {
@@ -191,14 +201,16 @@ class SettingsScreen extends StatelessWidget {
               if (value != null) await provider.setIncomeColor(value);
             }),
           ]),
-          _section(t.t('settings_about_group'), scheme),
+          IOSSectionHeader(t.t('settings_about_group')),
           _card([
             ListTile(
-              leading: Icon(Icons.info_outline, color: scheme.primary),
+              leading: Icon(Icons.info_outline,
+                  color: Theme.of(context).colorScheme.primary),
               title: Text(t.t('settings_about_row')),
-              trailing: const Icon(Icons.chevron_right, size: 20),
+              trailing: Icon(Icons.chevron_right_rounded,
+                  color: Theme.of(context).colorScheme.outline),
               onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const AboutScreen()),
+                appRoute<void>(const AboutScreen()),
               ),
             ),
           ]),
@@ -206,15 +218,6 @@ class SettingsScreen extends StatelessWidget {
       ),
     );
   }
-
-  Widget _section(String title, ColorScheme scheme) => Padding(
-        padding: const EdgeInsets.only(left: 6, top: 16, bottom: 6),
-        child: Text(title,
-            style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: scheme.onSurfaceVariant)),
-      );
 
   Widget _card(List<Widget> children) => Card(
         clipBehavior: Clip.antiAlias,
@@ -238,10 +241,11 @@ class SettingsScreen extends StatelessWidget {
         children: [
           Text(value,
               style: TextStyle(
-                  fontSize: 13.5,
+                  fontSize: 15,
                   color: Theme.of(context).colorScheme.onSurfaceVariant)),
-          const SizedBox(width: 4),
-          const Icon(Icons.chevron_right, size: 18),
+          const SizedBox(width: 6),
+          Icon(Icons.chevron_right_rounded,
+              size: 20, color: Theme.of(context).colorScheme.outline),
         ],
       ),
       onTap: onTap,
@@ -250,10 +254,12 @@ class SettingsScreen extends StatelessWidget {
 
   Widget _switchRow(BuildContext context, String label, bool value,
       Future<void> Function(bool) onChanged) {
-    return SwitchListTile(
+    return ListTile(
       title: Text(label),
-      value: value,
-      onChanged: (v) => onChanged(v),
+      trailing: Switch(
+        value: value,
+        onChanged: (v) => onChanged(v),
+      ),
     );
   }
 
@@ -270,7 +276,8 @@ class SettingsScreen extends StatelessWidget {
             decoration: BoxDecoration(color: color, shape: BoxShape.circle),
           ),
           const SizedBox(width: 8),
-          const Icon(Icons.chevron_right, size: 18),
+          Icon(Icons.chevron_right_rounded,
+              size: 20, color: Theme.of(context).colorScheme.outline),
         ],
       ),
       onTap: onTap,

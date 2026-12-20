@@ -9,7 +9,7 @@ class BackupCodec {
   static const int currentSchemaVersion = 1;
 
   /// Kept in sync with `version` in pubspec.yaml.
-  static const String appVersion = '2.1.0';
+  static const String appVersion = '3.0.0';
 
   static const String fileNamePrefix = '记账本备份';
 

@@ -3,7 +3,7 @@ import 'package:account_new/models/category.dart';
 import 'package:account_new/utils/app_icons.dart';
 import 'package:flutter/material.dart';
 
-/// 4-column category grid used by the entry form.
+/// 5-column category grid used by the entry form.
 class CategoryGrid extends StatelessWidget {
   const CategoryGrid({
     super.key,
@@ -22,12 +22,12 @@ class CategoryGrid extends StatelessWidget {
     return GridView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      padding: const EdgeInsets.symmetric(horizontal: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 10),
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 4,
-        mainAxisSpacing: 6,
-        crossAxisSpacing: 6,
-        childAspectRatio: 0.98,
+        crossAxisCount: 5,
+        mainAxisSpacing: 2,
+        crossAxisSpacing: 2,
+        childAspectRatio: 1.05,
       ),
       itemCount: categories.length,
       itemBuilder: (context, index) {
@@ -35,36 +35,27 @@ class CategoryGrid extends StatelessWidget {
         final selected = category.id == selectedId;
         final color = Color(category.color);
         return InkWell(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(14),
           onTap: () => onSelected(category),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               AnimatedContainer(
                 duration: const Duration(milliseconds: 160),
-                width: 48,
-                height: 48,
+                width: 42,
+                height: 42,
                 decoration: BoxDecoration(
                   color: selected ? color : color.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(15),
-                  boxShadow: selected
-                      ? [
-                          BoxShadow(
-                            color: color.withValues(alpha: 0.35),
-                            blurRadius: 10,
-                            offset: const Offset(0, 4),
-                          ),
-                        ]
-                      : null,
+                  borderRadius: BorderRadius.circular(13),
                 ),
                 alignment: Alignment.center,
                 child: Icon(
                   AppIcons.resolve(category.icon),
-                  size: 24,
+                  size: 21,
                   color: selected ? Colors.white : color,
                 ),
               ),
-              const SizedBox(height: 5),
+              const SizedBox(height: 4),
               Text(
                 AppLocalizations.of(context).categoryName(category.name),
                 maxLines: 1,

@@ -5,6 +5,7 @@ import 'package:account_new/l10n/app_localizations.dart';
 import 'package:account_new/services/import_export_service.dart';
 import 'package:account_new/utils/backup_codec.dart';
 import 'package:account_new/widgets/immersive.dart';
+import 'package:account_new/widgets/ios_chrome.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
@@ -57,7 +58,7 @@ class _ExportOptionsScreenState extends State<ExportOptionsScreen> {
     final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      appBar: AppBar(title: Text(t.t('export_title'))),
+      appBar: GlassAppBar(title: t.t('export_title')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
         children: [
@@ -89,7 +90,7 @@ class _ExportOptionsScreenState extends State<ExportOptionsScreen> {
           const SizedBox(height: 20),
           FilledButton.icon(
             onPressed: _busy ? null : _export,
-            icon: const Icon(Icons.save_alt),
+            icon: const Icon(Icons.save_alt_rounded, size: 20),
             label: Text(t.t('export_save_local')),
           ),
           if (_busy)

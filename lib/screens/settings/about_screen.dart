@@ -1,6 +1,7 @@
 import 'package:account_new/l10n/app_localizations.dart';
 import 'package:account_new/utils/backup_codec.dart';
 import 'package:account_new/widgets/immersive.dart';
+import 'package:account_new/widgets/ios_chrome.dart';
 import 'package:flutter/material.dart';
 
 /// 关于：版本号、开源许可。
@@ -13,9 +14,9 @@ class AboutScreen extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      appBar: AppBar(title: Text(t.t('about'))),
+      appBar: GlassAppBar(title: t.t('about')),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(12, 24, 12, 40),
+        padding: const EdgeInsets.fromLTRB(16, 24, 16, 40),
         children: [
           Column(
             children: [
@@ -50,11 +51,10 @@ class AboutScreen extends StatelessWidget {
                   leading: Icon(Icons.description_outlined,
                       color: scheme.primary),
                   title: Text(t.t('about_licenses')),
-                  trailing: const Icon(Icons.chevron_right, size: 20),
+                  trailing: Icon(Icons.chevron_right_rounded,
+                      color: scheme.outline),
                   onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const _LicensesScreen(),
-                    ),
+                    appRoute<void>(const _LicensesScreen()),
                   ),
                 ),
               ],
@@ -90,9 +90,9 @@ class _LicensesScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(t.t('about_licenses_title'))),
+      appBar: GlassAppBar(title: t.t('about_licenses_title')),
       body: ListView.separated(
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 40),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
         itemCount: _packages.length,
         separatorBuilder: (_, _) => const SizedBox(height: 8),
         itemBuilder: (context, index) {

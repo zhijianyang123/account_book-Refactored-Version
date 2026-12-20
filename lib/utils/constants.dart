@@ -9,11 +9,12 @@ class TxType {
 
 class BudgetPeriod {
   BudgetPeriod._();
+  static const String week = 'week';
   static const String month = 'month';
   static const String year = 'year';
   static const String custom = 'custom';
 
-  static const List<String> all = [month, year, custom];
+  static const List<String> all = [week, month, year, custom];
 }
 
 /// A category definition used to seed the database.

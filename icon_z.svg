@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <rect width="1024" height="1024" fill="#FFFFFF"/>
+  <defs>
+    <!-- Enlarged sharp geometric 'Z' (~70% of canvas) -->
+    <clipPath id="z-shape">
+      <path d="
+        M 152 152
+        L 872 152
+        L 872 308
+        L 404 716
+        L 872 716
+        L 872 872
+        L 152 872
+        L 152 716
+        L 620 308
+        L 152 308
+        Z
+      "/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#z-shape)">
+    <!-- Google Yellow (#FBBC05): Upper diagonal -->
+    <rect width="1024" height="1024" fill="#FBBC05"/>
+    <!-- Google Red (#EA4335): Top horizontal bar with crisp diagonal split -->
+    <polygon points="0,0 740,0 740,152 620,308 0,308" fill="#EA4335"/>
+    <!-- Google Green (#34A853): Lower diagonal & bottom-left corner -->
+    <polygon points="0,512 640,512 468,716 348,872 0,872" fill="#34A853"/>
+    <!-- Google Blue (#4285F4): Bottom horizontal bar -->
+    <polygon points="468,716 1024,716 1024,1024 348,872" fill="#4285F4"/>
+  </g>
+</svg>

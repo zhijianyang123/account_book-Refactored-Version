@@ -7,6 +7,7 @@ import 'package:account_new/screens/data/import_preview_screen.dart';
 import 'package:account_new/utils/app_refresh.dart';
 import 'package:account_new/utils/backup_codec.dart';
 import 'package:account_new/widgets/immersive.dart';
+import 'package:account_new/widgets/ios_chrome.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
@@ -35,9 +36,7 @@ class _DataManageScreenState extends State<DataManageScreen> {
       final envelope = BackupCodec.decode(content);
       if (!mounted) return;
       await Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => ImportPreviewScreen(envelope: envelope),
-        ),
+        appRoute<void>(ImportPreviewScreen(envelope: envelope)),
       );
     } on FormatException catch (error) {
       if (!mounted) return;
@@ -79,9 +78,9 @@ class _DataManageScreenState extends State<DataManageScreen> {
     final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      appBar: AppBar(title: Text(t.t('data_manage'))),
+      appBar: GlassAppBar(title: t.t('data_manage')),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 40),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
         children: [
           Card(
             clipBehavior: Clip.antiAlias,
@@ -92,11 +91,10 @@ class _DataManageScreenState extends State<DataManageScreen> {
                       color: scheme.primary),
                   title: Text(t.t('data_export')),
                   subtitle: Text(t.t('data_export_sub')),
-                  trailing: const Icon(Icons.chevron_right, size: 20),
+                  trailing: Icon(Icons.chevron_right_rounded,
+                      color: scheme.outline),
                   onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const ExportOptionsScreen(),
-                    ),
+                    appRoute<void>(const ExportOptionsScreen()),
                   ),
                 ),
                 const Divider(indent: 56, endIndent: 16),
@@ -105,7 +103,8 @@ class _DataManageScreenState extends State<DataManageScreen> {
                       Icon(Icons.file_upload_outlined, color: scheme.primary),
                   title: Text(t.t('data_import')),
                   subtitle: Text(t.t('data_import_sub')),
-                  trailing: const Icon(Icons.chevron_right, size: 20),
+                  trailing: Icon(Icons.chevron_right_rounded,
+                      color: scheme.outline),
                   onTap: _busy ? null : _importJson,
                 ),
               ],

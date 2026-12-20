@@ -8,6 +8,7 @@ import 'package:account_new/services/import_export_service.dart';
 import 'package:account_new/utils/app_refresh.dart';
 import 'package:account_new/utils/date_x.dart';
 import 'package:account_new/widgets/immersive.dart';
+import 'package:account_new/widgets/ios_chrome.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
@@ -156,7 +157,7 @@ class _ImportPreviewScreenState extends State<ImportPreviewScreen> {
     final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      appBar: AppBar(title: Text(t.t('import_title'))),
+      appBar: GlassAppBar(title: t.t('import_title')),
       body: preview == null
           ? const Center(child: CircularProgressIndicator())
           : ListView(
@@ -207,7 +208,7 @@ class _ImportPreviewScreenState extends State<ImportPreviewScreen> {
                 const SizedBox(height: 20),
                 FilledButton.icon(
                   onPressed: _busy ? null : _execute,
-                  icon: const Icon(Icons.file_upload_outlined),
+                  icon: const Icon(Icons.file_upload_outlined, size: 20),
                   label: Text(
                       _busy ? t.t('import_importing') : t.t('import_start')),
                 ),

@@ -12,9 +12,11 @@ import 'package:account_new/utils/date_x.dart';
 import 'package:account_new/utils/money.dart';
 import 'package:account_new/widgets/amount_keypad.dart';
 import 'package:account_new/widgets/category_grid.dart';
+import 'package:account_new/widgets/date_pickers.dart';
 import 'package:account_new/widgets/immersive.dart';
-import 'package:account_new/widgets/wheel_pickers.dart';
+import 'package:account_new/widgets/ios_chrome.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 /// 记一笔 / 编辑账单 — expense & income only.
@@ -138,7 +140,7 @@ class _TransactionEditScreenState extends State<TransactionEditScreen> {
   }
 
   Future<void> _pickDate() async {
-    final picked = await showDateWheelPicker(context, initial: _date);
+    final picked = await showAppDatePicker(context, initial: _date);
     if (picked == null) return;
     setState(() {
       _date = DateTime(picked.year, picked.month, picked.day, _date.hour,
@@ -184,6 +186,7 @@ class _TransactionEditScreenState extends State<TransactionEditScreen> {
         await tx.save(record);
       }
       await stats.load();
+      HapticFeedback.mediumImpact();
     } catch (error) {
       if (!mounted) return;
       setState(() => _saving = false);
@@ -247,21 +250,29 @@ class _TransactionEditScreenState extends State<TransactionEditScreen> {
     final expenseColor = Color(settings.expenseColor);
     final incomeColor = Color(settings.incomeColor);
     final accent = _type == TxType.expense ? expenseColor : incomeColor;
+    final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.close),
+      appBar: GlassAppBar(
+        leading: TextButton(
           onPressed: () => Navigator.of(context).maybePop(),
+          child: Text(t.t('common_cancel')),
         ),
-        title: Text(_isEditing ? t.t('edit_edit_title') : t.t('edit_new_title')),
+        title: _isEditing ? t.t('edit_edit_title') : t.t('edit_new_title'),
         actions: [
           if (_isEditing)
-            IconButton(
-              icon: Icon(Icons.delete_outline,
-                  color: Theme.of(context).colorScheme.error),
+            TextButton(
+              style: TextButton.styleFrom(foregroundColor: scheme.error),
               onPressed: _delete,
+              child: Text(t.t('common_delete')),
             ),
+          TextButton(
+            onPressed: _saving ? null : () => _save(continueAfter: false),
+            child: Text(
+              t.t('common_save'),
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+          ),
         ],
       ),
       body: SafeArea(
@@ -270,12 +281,13 @@ class _TransactionEditScreenState extends State<TransactionEditScreen> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-              child: _TypeSelector(
-                type: _type,
-                expenseColor: expenseColor,
-                incomeColor: incomeColor,
-                expenseLabel: t.t('type_expense'),
-                incomeLabel: t.t('type_income'),
+              child: IOSSegmented<String>(
+                items: {
+                  TxType.expense: t.t('type_expense'),
+                  TxType.income: t.t('type_income'),
+                },
+                value: _type,
+                selectedColor: accent,
                 onChanged: _onTypeChanged,
               ),
             ),
@@ -300,11 +312,11 @@ class _TransactionEditScreenState extends State<TransactionEditScreen> {
                     ),
                   const SizedBox(height: 8),
                   Card(
-                    margin: const EdgeInsets.symmetric(horizontal: 12),
+                    margin: const EdgeInsets.symmetric(horizontal: 16),
                     child: Column(
                       children: [
                         ListTile(
-                          leading: const Icon(Icons.event_outlined),
+                          leading: const Icon(Icons.calendar_today_outlined, size: 22),
                           title: Text(t.t('edit_date')),
                           trailing: Text(
                             DateX.toDateString(_date),
@@ -325,7 +337,7 @@ class _TransactionEditScreenState extends State<TransactionEditScreen> {
                             onSubmitted: (_) => _noteFocus.unfocus(),
                             decoration: InputDecoration(
                               hintText: t.t('edit_note'),
-                              prefixIcon: const Icon(Icons.notes_outlined),
+                              prefixIcon: const Icon(Icons.edit_outlined, size: 20),
                             ),
                           ),
                         ),
@@ -343,27 +355,14 @@ class _TransactionEditScreenState extends State<TransactionEditScreen> {
                 calculatorEnabled: settings.calculatorEnabled,
               ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed:
-                          _saving ? null : () => _save(continueAfter: true),
-                      icon: const Icon(Icons.playlist_add),
-                      label: Text(t.t('edit_save_and_continue')),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: FilledButton.icon(
-                      onPressed:
-                          _saving ? null : () => _save(continueAfter: false),
-                      icon: const Icon(Icons.check),
-                      label: Text(t.t('edit_save')),
-                    ),
-                  ),
-                ],
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+              child: SizedBox(
+                width: double.infinity,
+                child: OutlinedButton(
+                  onPressed:
+                      _saving ? null : () => _save(continueAfter: true),
+                  child: Text(t.t('edit_save_and_continue')),
+                ),
               ),
             ),
           ],
@@ -376,6 +375,10 @@ class _TransactionEditScreenState extends State<TransactionEditScreen> {
     final value = Calculator.evaluate(_expression);
     final showResult = _expression.isNotEmpty &&
         _expression.split(RegExp(r'[+\-*/×÷]')).length > 1;
+    final empty = _expression.isEmpty;
+    // Placeholder stays gray so it never reads like an entered amount.
+    final amountColor =
+        empty ? Theme.of(context).colorScheme.onSurfaceVariant : accent;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 6),
@@ -389,18 +392,18 @@ class _TransactionEditScreenState extends State<TransactionEditScreen> {
             children: [
               Text('¥',
                   style: TextStyle(
-                      fontSize: 22, fontWeight: FontWeight.w600, color: accent)),
+                      fontSize: 22, fontWeight: FontWeight.w600, color: amountColor)),
               const SizedBox(width: 4),
               Flexible(
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerRight,
                   child: Text(
-                    _expression.isEmpty ? t.t('edit_amount_hint') : _expression,
+                    empty ? t.t('edit_amount_hint') : _expression,
                     style: TextStyle(
                         fontSize: 40,
                         fontWeight: FontWeight.w700,
-                        color: accent),
+                        color: amountColor),
                   ),
                 ),
               ),
@@ -414,107 +417,6 @@ class _TransactionEditScreenState extends State<TransactionEditScreen> {
                   color: Theme.of(context).colorScheme.onSurfaceVariant),
             ),
         ],
-      ),
-    );
-  }
-}
-
-/// Expense / income switch that clearly highlights the active type.
-class _TypeSelector extends StatelessWidget {
-  const _TypeSelector({
-    required this.type,
-    required this.expenseColor,
-    required this.incomeColor,
-    required this.expenseLabel,
-    required this.incomeLabel,
-    required this.onChanged,
-  });
-
-  final String type;
-  final Color expenseColor;
-  final Color incomeColor;
-  final String expenseLabel;
-  final String incomeLabel;
-  final ValueChanged<String> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        children: [
-          _segment(
-            context,
-            value: TxType.expense,
-            label: expenseLabel,
-            color: expenseColor,
-            icon: Icons.arrow_upward_rounded,
-          ),
-          _segment(
-            context,
-            value: TxType.income,
-            label: incomeLabel,
-            color: incomeColor,
-            icon: Icons.arrow_downward_rounded,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _segment(
-    BuildContext context, {
-    required String value,
-    required String label,
-    required Color color,
-    required IconData icon,
-  }) {
-    final selected = value == type;
-    final scheme = Theme.of(context).colorScheme;
-    return Expanded(
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => onChanged(value),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          curve: Curves.easeOut,
-          padding: const EdgeInsets.symmetric(vertical: 11),
-          decoration: BoxDecoration(
-            color: selected ? color : Colors.transparent,
-            borderRadius: BorderRadius.circular(13),
-            boxShadow: selected
-                ? [
-                    BoxShadow(
-                      color: color.withValues(alpha: 0.38),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
-                    ),
-                  ]
-                : null,
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon,
-                  size: 17,
-                  color: selected ? Colors.white : scheme.onSurfaceVariant),
-              const SizedBox(width: 6),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                  color: selected ? Colors.white : scheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

@@ -3,6 +3,8 @@ import 'package:account_new/l10n/app_localizations.dart';
 import 'package:account_new/providers/settings_provider.dart';
 import 'package:account_new/screens/root_shell.dart';
 import 'package:account_new/theme/app_theme.dart';
+import 'package:account_new/widgets/ios_chrome.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -22,6 +24,7 @@ class AccountApp extends StatelessWidget {
       onGenerateTitle: (context) =>
           AppLocalizations.of(context).t('app_name'),
       debugShowCheckedModeBanner: false,
+      scrollBehavior: const IOSScrollBehavior(),
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       themeMode: themeMode,
@@ -34,6 +37,13 @@ class AccountApp extends StatelessWidget {
         AppCupertinoLocalizationsDelegate(),
       ],
       home: const RootShell(),
+      builder: (context, child) => CupertinoTheme(
+        data: CupertinoTheme.of(context).copyWith(
+          brightness: Theme.of(context).brightness,
+          primaryColor: Theme.of(context).colorScheme.primary,
+        ),
+        child: child!,
+      ),
     );
   }
 }

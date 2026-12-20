@@ -2,11 +2,15 @@ import 'package:account_new/l10n/app_localizations.dart';
 import 'package:account_new/models/budget.dart';
 import 'package:account_new/providers/budget_provider.dart';
 import 'package:account_new/providers/category_provider.dart';
+import 'package:account_new/providers/settings_provider.dart';
 import 'package:account_new/providers/stats_provider.dart';
+import 'package:account_new/theme/app_theme.dart';
 import 'package:account_new/utils/constants.dart';
 import 'package:account_new/utils/date_x.dart';
 import 'package:account_new/utils/money.dart';
+import 'package:account_new/widgets/date_pickers.dart';
 import 'package:account_new/widgets/immersive.dart';
+import 'package:account_new/widgets/ios_chrome.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -19,18 +23,47 @@ class BudgetManageScreen extends StatelessWidget {
     final provider = context.watch<BudgetProvider>();
     final categories = context.watch<CategoryProvider>();
 
+    final today = DateX.toDateString(DateTime.now());
+    final current = provider.budgets
+        .where((b) => b.endDate.compareTo(today) >= 0)
+        .toList();
+    final archived = provider.budgets
+        .where((b) => b.endDate.compareTo(today) < 0)
+        .toList();
+
+    Widget cardFor(Budget budget, {bool isArchived = false}) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: _BudgetCard(
+          budget: budget,
+          archived: isArchived,
+          usage: provider.usageOf(budget),
+          remaining: provider.remainingOf(budget),
+          dailyAvailable: provider.dailyAvailableOf(budget),
+          overspent: provider.overspentOf(budget),
+          categoryName: budget.categoryId == null
+              ? null
+              : t.categoryName(categories
+                      .find(budget.categoryId)
+                      ?.name ??
+                  t.t('no_type')),
+          onTap: () => _openForm(context, budget: budget),
+        ),
+      );
+    }
+
     return Scaffold(
-      appBar: AppBar(
-        title: Text(t.t('budget_manage')),
+      appBar: GlassAppBar(
+        title: t.t('budget_manage'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.add),
+            icon: const Icon(Icons.add_rounded, size: 26),
             onPressed: () => _openForm(context),
           ),
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 40),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 40),
         children: [
           if (provider.budgets.isEmpty)
             Padding(
@@ -41,25 +74,26 @@ class BudgetManageScreen extends StatelessWidget {
                         color: Theme.of(context).colorScheme.outline)),
               ),
             )
-          else
-            for (final budget in provider.budgets)
+          else ...[
+            if (current.isNotEmpty) ...[
+              IOSSectionHeader(t.t('budget_current')),
+              for (final budget in current) cardFor(budget),
+            ],
+            if (archived.isNotEmpty) ...[
+              IOSSectionHeader(t.t('budget_archived')),
               Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: _BudgetCard(
-                  budget: budget,
-                  usage: provider.usageOf(budget),
-                  remaining: provider.remainingOf(budget),
-                  dailyAvailable: provider.dailyAvailableOf(budget),
-                  overspent: provider.overspentOf(budget),
-                  categoryName: budget.categoryId == null
-                      ? null
-                      : t.categoryName(categories
-                              .find(budget.categoryId)
-                              ?.name ??
-                          t.t('no_type')),
-                  onTap: () => _openForm(context, budget: budget),
+                padding: const EdgeInsets.fromLTRB(32, 0, 16, 8),
+                child: Text(
+                  t.t('budget_archived_note'),
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ),
+              for (final budget in archived) cardFor(budget, isArchived: true),
+            ],
+          ],
         ],
       ),
     );
@@ -86,6 +120,7 @@ class _BudgetCard extends StatelessWidget {
     required this.overspent,
     required this.categoryName,
     required this.onTap,
+    this.archived = false,
   });
 
   final Budget budget;
@@ -95,13 +130,14 @@ class _BudgetCard extends StatelessWidget {
   final bool overspent;
   final String? categoryName;
   final VoidCallback onTap;
+  final bool archived;
 
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
     final statusColor =
-        overspent ? scheme.error : const Color(0xFF1FA971);
+        overspent ? scheme.error : AppTheme.incomeGreen;
     final ratio = budget.amountCents == 0
         ? 0.0
         : (usage / budget.amountCents).clamp(0.0, 1.0);
@@ -155,10 +191,13 @@ class _BudgetCard extends StatelessWidget {
             overspent
                 ? t.tArgs('budget_overspent_label',
                     {'amount': Money.format(remaining.abs())})
-                : t.tArgs('budget_remaining_label', {
-                    'amount': Money.format(remaining),
-                    'daily': Money.format(dailyAvailable),
-                  }),
+                : archived
+                    ? t.tArgs('budget_archived_remaining',
+                        {'amount': Money.format(remaining)})
+                    : t.tArgs('budget_remaining_label', {
+                        'amount': Money.format(remaining),
+                        'daily': Money.format(dailyAvailable),
+                      }),
             style: TextStyle(color: statusColor, fontSize: 12.5),
           ),
         ],
@@ -168,6 +207,8 @@ class _BudgetCard extends StatelessWidget {
 
   String _periodLabel(AppLocalizations t, String period) {
     switch (period) {
+      case BudgetPeriod.week:
+        return t.t('period_week');
       case BudgetPeriod.year:
         return t.t('period_year');
       case BudgetPeriod.custom:
@@ -224,7 +265,12 @@ class _BudgetFormState extends State<_BudgetForm> {
     final now = DateTime.now();
     setState(() {
       _periodType = type;
-      if (type == BudgetPeriod.month) {
+      if (type == BudgetPeriod.week) {
+        final firstWeekday =
+            context.read<SettingsProvider>().settings.firstWeekday;
+        _startDate = DateX.startOfWeek(now, firstWeekday: firstWeekday);
+        _endDate = _startDate.add(const Duration(days: 6));
+      } else if (type == BudgetPeriod.month) {
         _startDate = DateX.startOfMonth(now);
         _endDate =
             DateX.endOfMonthExclusive(now).subtract(const Duration(days: 1));
@@ -237,11 +283,9 @@ class _BudgetFormState extends State<_BudgetForm> {
   }
 
   Future<void> _pickDate(bool isStart) async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: isStart ? _startDate : _endDate,
-      firstDate: DateTime(2000),
-      lastDate: DateTime(2100),
+    final picked = await showAppDatePicker(
+      context,
+      initial: isStart ? _startDate : _endDate,
     );
     if (picked == null) return;
     setState(() {
@@ -373,14 +417,14 @@ class _BudgetFormState extends State<_BudgetForm> {
                   const SizedBox(height: 8),
                   ListTile(
                     contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.event_outlined),
+                    leading: const Icon(Icons.calendar_today_outlined, size: 22),
                     title: Text(t.t('budget_start_date')),
                     trailing: Text(DateX.toDateString(_startDate)),
                     onTap: () => _pickDate(true),
                   ),
                   ListTile(
                     contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.event_available_outlined),
+                    leading: const Icon(Icons.event_available_outlined, size: 22),
                     title: Text(t.t('budget_end_date')),
                     trailing: Text(DateX.toDateString(_endDate)),
                     onTap: () => _pickDate(false),
@@ -397,7 +441,7 @@ class _BudgetFormState extends State<_BudgetForm> {
                   child: OutlinedButton.icon(
                     onPressed: _delete,
                     icon: Icon(Icons.delete_outline,
-                        color: Theme.of(context).colorScheme.error),
+                        size: 20, color: Theme.of(context).colorScheme.error),
                     label: Text(t.t('common_delete'),
                         style: TextStyle(
                             color: Theme.of(context).colorScheme.error)),
@@ -408,7 +452,7 @@ class _BudgetFormState extends State<_BudgetForm> {
               Expanded(
                 child: FilledButton.icon(
                   onPressed: _save,
-                  icon: const Icon(Icons.check),
+                  icon: const Icon(Icons.check_rounded, size: 20),
                   label: Text(t.t('common_save')),
                 ),
               ),
@@ -429,6 +473,8 @@ class _BudgetFormState extends State<_BudgetForm> {
 
   String _periodLabel(AppLocalizations t, String period) {
     switch (period) {
+      case BudgetPeriod.week:
+        return t.t('period_week');
       case BudgetPeriod.year:
         return t.t('period_year');
       case BudgetPeriod.custom:

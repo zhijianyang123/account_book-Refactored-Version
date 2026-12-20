@@ -53,7 +53,7 @@ class TransactionTile extends StatelessWidget {
       leading: selectionMode
           ? Icon(
               selected
-                  ? Icons.check_circle
+                  ? Icons.check_circle_rounded
                   : Icons.radio_button_unchecked,
               color: selected ? scheme.primary : scheme.outline,
             )
@@ -62,7 +62,7 @@ class TransactionTile extends StatelessWidget {
               height: 42,
               decoration: BoxDecoration(
                 color: color.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(13),
+                borderRadius: BorderRadius.circular(10),
               ),
               alignment: Alignment.center,
               child: Icon(AppIcons.resolve(category?.icon),
@@ -74,7 +74,7 @@ class TransactionTile extends StatelessWidget {
             : AppLocalizations.of(context).categoryName(category!.name),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w500),
+        style: const TextStyle(fontSize: 16),
       ),
       subtitle: note.isEmpty
           ? null

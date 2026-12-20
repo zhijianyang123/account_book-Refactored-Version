@@ -1,4 +1,4 @@
-# 构建精简版正式签名安装包（按 ABI 拆分）
+﻿# 构建精简版正式签名安装包（按 ABI 拆分）
 #
 # 产物（远小于默认的通用 APK）：
 #   build/app/outputs/flutter-apk/app-arm64-v8a-release.apk   —— 主流真机（推荐）
@@ -18,6 +18,11 @@ $ErrorActionPreference = 'Stop'
 
 Push-Location (Join-Path $PSScriptRoot '..')
 try {
+    if (-not (Test-Path 'android/key.properties') -or
+        -not (Test-Path 'android/app/account_new.jks')) {
+        throw '缺少原有发布签名文件。为确保 APK 可覆盖更新，请恢复 android/key.properties 和 android/app/account_new.jks 后再构建；不会回退到 debug 签名。'
+    }
+
     flutter build apk --release `
         --split-per-abi `
         --target-platform android-arm,android-arm64 `

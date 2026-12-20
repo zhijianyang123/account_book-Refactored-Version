@@ -25,8 +25,19 @@ class TransactionDao {
       args.addAll(filter.types);
     }
     if (filter.categoryIds.isNotEmpty) {
-      where.add('t.category_id IN (${_marks(filter.categoryIds.length)})');
-      args.addAll(filter.categoryIds);
+      final includeUncategorized = filter.categoryIds.contains(-1);
+      final realIds = filter.categoryIds.where((id) => id != -1).toList();
+      if (includeUncategorized && realIds.isNotEmpty) {
+        where.add(
+          '(t.category_id IS NULL OR t.category_id IN (${_marks(realIds.length)}))',
+        );
+        args.addAll(realIds);
+      } else if (includeUncategorized) {
+        where.add('t.category_id IS NULL');
+      } else {
+        where.add('t.category_id IN (${_marks(realIds.length)})');
+        args.addAll(realIds);
+      }
     }
     if (filter.minCents != null) {
       where.add('t.amount_cents >= ?');

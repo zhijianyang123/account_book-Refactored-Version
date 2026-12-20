@@ -16,6 +16,11 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
+if [[ ! -f android/key.properties || ! -f android/app/account_new.jks ]]; then
+  echo "缺少原有发布签名文件。为确保 APK 可覆盖更新，请恢复 android/key.properties 和 android/app/account_new.jks 后再构建；不会回退到 debug 签名。" >&2
+  exit 1
+fi
+
 flutter build apk --release \
   --split-per-abi \
   --target-platform android-arm,android-arm64 \

@@ -3,6 +3,7 @@ import 'package:account_new/providers/category_provider.dart';
 import 'package:account_new/utils/app_icons.dart';
 import 'package:account_new/utils/constants.dart';
 import 'package:account_new/widgets/immersive.dart';
+import 'package:account_new/widgets/ios_chrome.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -77,17 +78,13 @@ class _CategoryPickerBodyState extends State<_CategoryPickerBody> {
           ),
           const SizedBox(height: 14),
           if (widget.fixedType == null)
-            SegmentedButton<String>(
-              segments: [
-                ButtonSegment(
-                    value: TxType.expense, label: Text(t.t('type_expense'))),
-                ButtonSegment(
-                    value: TxType.income, label: Text(t.t('type_income'))),
-              ],
-              selected: {_type},
-              showSelectedIcon: false,
-              onSelectionChanged: (value) =>
-                  setState(() => _type = value.first),
+            IOSSegmented<String>(
+              items: {
+                TxType.expense: t.t('type_expense'),
+                TxType.income: t.t('type_income'),
+              },
+              value: _type,
+              onChanged: (value) => setState(() => _type = value),
             ),
           const SizedBox(height: 16),
           Flexible(
@@ -99,7 +96,7 @@ class _CategoryPickerBodyState extends State<_CategoryPickerBody> {
                   if (widget.allowNone)
                     _Cell(
                       label: t.t('no_type'),
-                      icon: Icons.remove,
+                      icon: Icons.remove_rounded,
                       color: Theme.of(context).colorScheme.outline,
                       selected: widget.selectedId == null,
                       onTap: () => Navigator.of(context).pop(kNoCategory),

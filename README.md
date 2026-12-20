@@ -1,176 +1,150 @@
-# 记账本 (Ledger)
+<p align="center">
+  <img src="docs/logo.png" width="128" height="128" alt="知简记账 Logo" />
+</p>
 
-一个本地离线的 Flutter 记账应用，支持收支记录、统计图表、预算管理、数据导入导出等功能。数据仅保存在设备本地，无需联网。
+<h1 align="center">知简记账 · Zhijian Ledger</h1>
 
-**当前版本：v2.1.0**
+<p align="center">
+  A clean, ad-free, offline-first open-source personal finance & ledger app built with Flutter.<br/>
+  知简记账是一款免费、无广告、纯本地离线存储的极简开源记账应用，聚焦高效记账、清晰统计与预算管理。
+</p>
 
-## 更新日志
+<p align="center">
+  <a href="https://github.com/zhijianyang123/account_book-Refactored-Version/releases">
+    <img src="https://img.shields.io/github/v/release/zhijianyang123/account_book-Refactored-Version?style=flat-square&label=version" alt="Latest Release" />
+  </a>
+  <a href="https://github.com/zhijianyang123/account_book-Refactored-Version/stargazers">
+    <img src="https://img.shields.io/github/stars/zhijianyang123/account_book-Refactored-Version?style=flat-square&logo=github" alt="Stars" />
+  </a>
+  <a href="https://github.com/zhijianyang123/account_book-Refactored-Version/releases">
+    <img src="https://img.shields.io/github/downloads/zhijianyang123/account_book-Refactored-Version/total?style=flat-square" alt="Downloads" />
+  </a>
+  <img src="https://img.shields.io/badge/platform-Android-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android" />
+  <img src="https://img.shields.io/badge/Flutter-3.x-02569B?style=flat-square&logo=flutter&logoColor=white" alt="Flutter" />
+  <img src="https://img.shields.io/badge/Dart-3.11-0175C2?style=flat-square&logo=dart&logoColor=white" alt="Dart" />
+  <img src="https://img.shields.io/badge/Offline-100%25%20Local-34A853?style=flat-square" alt="Offline" />
+</p>
 
-### v2.1.0
-- 安装包体积优化：默认不再产出包含三种 CPU 架构的通用 APK，改为按 ABI 拆分（arm64-v8a / armeabi-v7a），并剔除仅模拟器使用的 x86_64
-- 开启 Dart 符号混淆（`--obfuscate`），进一步压缩 `libapp.so`
-- 精简本地化数据：仅打包英文与简体中文的语言资源，AOT 快照去掉其余约 110 种语言
-- 修复“关于”页与导出备份中的版本号与应用版本不一致的问题
-- 通用 APK 由 ~51.5 MB 降至 arm64-v8a ~16.5 MB、armeabi-v7a ~14.0 MB
+<p align="center">
+  <a href="https://github.com/zhijianyang123/account_book-Refactored-Version/releases/latest">下载安装包</a> ·
+  <a href="CHANGELOG.md">更新日志</a> ·
+  <a href="#功能特性">功能特性</a> ·
+  <a href="#技术栈">技术栈</a> ·
+  <a href="#构建与安装">构建与安装</a>
+</p>
 
-### v2.0.0
-- 移除 `keframe` 依赖，简化统计页渲染逻辑，直接渲染所有卡片
-- 统计页动画过渡设置为 `Duration.zero`，消除动画延迟
-- 移除 `keframe` 相关许可声明
-- 版本号升级至 `2.0.0+2`
+---
 
-### v1.0.0
-- 项目初始化
-- 底部三 Tab 架构（明细、统计、我的）
-- 记一笔、分类管理、预算管理、数据导入导出
+## 目录
 
-## 功能概览
+- **产品**：[概要](#概要) · [功能特性](#功能特性) · [更新日志](CHANGELOG.md)
+- **开发者**：[技术栈](#技术栈) · [项目结构](#项目结构) · [构建与安装](#构建与安装) · [隐私与安全](#隐私与安全)
 
-- **明细**：按日期分组查看账单，支持搜索、筛选、左滑删除、批量操作
-- **统计**：支出/收入饼图、趋势折线图、分类汇总、预算执行进度
-- **我的**：分类管理、预算管理、数据导入导出、应用设置
-- **记一笔**：快速记录支出或收入，支持分类九宫格选择、金额快捷计算
-- **数据管理**：JSON 格式导出/导入备份，支持覆盖/合并/追加模式
-- **多语言**：支持简体中文和 English
-- **主题**：浅色/深色/跟随系统
+---
 
-## 使用技术
+## 概要
 
-| 技术 | 用途 |
-|------|------|
-| Flutter 3.x | 跨平台 UI 框架 |
-| Provider | 状态管理 |
-| sqflite | 本地 SQLite 数据库 |
-| fl_chart | 图表渲染（饼图、折线图） |
-| intl | 日期时间格式化 |
-| file_picker | 文件选择（导入/导出） |
-| Material 3 | UI 设计语言 |
-| 华为沉浸光感 | 视觉设计规范（悬浮感、流光动效） |
+**厌倦了臃肿的金融推广、开屏广告和强制云端登录？**
 
-## 项目结构
+**知简记账** 坚持 **100% 本地离线存储**，所有账目、分类与预算数据均保存在设备本地 SQLite 数据库中，不收集任何个人财务数据，不接入第三方统计或广告 SDK。支持 JSON / CSV 完整导入导出，数据完全由你自己掌控。
 
+| 项目 | 说明 |
+| --- | --- |
+| 应用名称 | 知简记账（Zhijian Ledger） |
+| 当前版本 | `v3.0.0` |
+| 支持架构 | `arm64-v8a`（主流真机推荐）/ `armeabi-v7a`（32 位设备） |
+| 数据存储 | 本地 SQLite（离线可用，支持 JSON / CSV 导入导出） |
+| 界面语言 | 简体中文 · English |
+
+---
+
+## 功能特性
+
+### 1. 悬浮式双层交互与高对比度卡片
+- 顶部信息栏与底部导航胶囊采用统一的悬浮圆角卡片设计，列表内容从上方自然滑过不截断。
+- 纯白画布搭配柔和浅灰卡片与高对比度文字，支持浅色 / 深色模式与自定义收支主题色。
+
+### 2. 极速记一笔
+- **5 列紧凑分类网格**：一屏直观展示分类、日期与备注，减少滚动操作。
+- **内置计算器键盘**：支持金额加减乘除实时计算，支持「保存并继续记一笔」。
+- **平铺式年月日滑动日期选择**：年 / 月 / 日三行横向平铺滑动，点击即选中并自动居中。
+
+### 3. 可视化统计与预算执行
+- 支持按 **周 / 月 / 年** 切换统计维度。
+- **交互式饼图**：点击扇区高亮并在环形中心直接展示分类名称、金额与占比；点击图例可一键跳转对应分类明细。
+- **交互式趋势折线图**：手指滑动即可查看具体日期或月份的收入与支出明细。
+- **预算进度前置**：预算执行卡片紧邻收支分布展示，超支状态一目了然。
+
+### 4. 多维搜索与快捷筛选胶囊
+- 搜索页内置 **本周、本月大额（≥¥100）、仅支出、未分类** 等高频快捷筛选胶囊。
+- 支持按关键词、收支类型、分类、金额区间、日期范围组合筛选，并可将常用条件保存为书签一键复用。
+
+### 5. 本地数据导入与导出
+- 支持 JSON 完整备份与 CSV 表格导出，导入前提供可视化预览与校验，换机迁移安全可控。
+
+---
+
+## 开发者指南
+
+### 技术栈
+
+| 类别 | 技术选型 |
+| --- | --- |
+| 框架与语言 | Flutter 3 · Dart `^3.11.0` |
+| 状态管理 | `provider` |
+| 本地数据库 | `sqflite`（SQLite） |
+| 图表可视化 | `fl_chart` |
+| 国际化 | `flutter_localizations` + `intl` |
+| 文件选择与导入导出 | `file_picker` + 自定义 JSON/CSV 编解码 |
+
+### 项目结构
+
+```text
+account_new/
+├── android/                         # Android 原生工程配置与启动图标
+├── ios/                             # iOS 原生工程配置与启动图标
+├── docs/
+│   └── logo.png                     # README 顶部应用图标
+├── lib/
+│   ├── app.dart                     # 应用根组件与主题/多语言配置
+│   ├── main.dart                    # 入口与 Provider 注入
+│   ├── db/                          # SQLite 数据库与各表 DAO
+│   ├── l10n/                        # 中英文多语言文案与代理
+│   ├── models/                      # 账单、分类、预算、筛选与备份模型
+│   ├── providers/                   # 业务状态管理
+│   ├── screens/
+│   │   ├── root_shell.dart          # 悬浮胶囊底栏与主框架
+│   │   ├── detail/                  # 明细、记一笔、搜索与快捷筛选
+│   │   ├── stats/                   # 统计图表与预算执行
+│   │   ├── profile/                 # 我的主页
+│   │   ├── manage/                  # 分类管理与预算管理
+│   │   ├── data/                    # 数据导入导出与预览
+│   │   └── settings/                # 应用设置与关于页面
+│   ├── services/                    # 导入导出服务
+│   ├── theme/                       # Material 3 主题与色彩体系
+│   ├── utils/                       # 金额格式化、日期、计算器与备份编解码
+│   └── widgets/                     # 悬浮顶栏、平铺日期选择器、分类网格等通用组件
+├── test/                            # 单元测试与冒烟测试
+├── tool/
+│   ├── build_release.ps1            # Windows 分 ABI 混淆发布构建脚本
+│   └── build_release.sh             # Linux/macOS 分 ABI 混淆发布构建脚本
+├── CHANGELOG.md                     # 版本更新日志
+└── pubspec.yaml                     # Flutter 依赖与版本配置
 ```
-lib/
-├── main.dart                 # 应用入口，初始化 Provider
-├── app.dart                  # MaterialApp 配置（主题、语言）
-├── models/                   # 数据模型
-│   ├── app_settings.dart     # 应用设置模型
-│   ├── category.dart         # 分类模型
-│   ├── budget.dart           # 预算模型
-│   ├── tx_record.dart        # 交易记录模型
-│   ├── tx_filter.dart        # 筛选模型
-│   ├── saved_filter.dart     # 保存的筛选条件
-│   ├── import_models.dart    # 导入相关模型
-│   └── backup_envelope.dart  # 备份信封
-├── providers/                # 状态管理
-│   ├── settings_provider.dart
-│   ├── category_provider.dart
-│   ├── transaction_provider.dart
-│   ├── budget_provider.dart
-│   ├── stats_provider.dart
-│   └── saved_filter_provider.dart
-├── db/                       # 数据库 DAO
-│   ├── app_database.dart     # 数据库实例
-│   ├── category_dao.dart
-│   ├── transaction_dao.dart
-│   ├── budget_dao.dart
-│   ├── settings_dao.dart
-│   └── saved_filter_dao.dart
-├── screens/                  # 页面
-│   ├── root_shell.dart       # 底部导航主壳
-│   ├── detail/               # 明细页
-│   │   ├── detail_screen.dart
-│   │   ├── transaction_edit_screen.dart
-│   │   └── search_filter_screen.dart
-│   ├── stats/                # 统计页
-│   │   └── stats_screen.dart
-│   ├── profile/              # 我的页
-│   │   └── profile_screen.dart
-│   ├── manage/               # 管理页
-│   │   ├── category_manage_screen.dart
-│   │   └── budget_manage_screen.dart
-│   ├── data/                 # 数据管理
-│   │   ├── data_manage_screen.dart
-│   │   ├── export_options_screen.dart
-│   │   └── import_preview_screen.dart
-│   └── settings/             # 设置
-│       ├── settings_screen.dart
-│       └── about_screen.dart
-├── widgets/                  # 通用组件
-│   ├── amount_keypad.dart    # 金额键盘
-│   ├── category_grid.dart    # 分类九宫格
-│   ├── transaction_tile.dart # 账单列表项
-│   ├── filter_sheet.dart     # 筛选面板
-│   ├── category_picker_sheet.dart
-│   ├── wheel_pickers.dart    # 滚轮选择器
-│   └── immersive.dart        # 沉浸光感动效
-├── theme/                    # 主题
-│   └── app_theme.dart
-├── utils/                    # 工具类
-│   ├── money.dart            # 金额处理（分）
-│   ├── date_x.dart           # 日期扩展
-│   ├── stats_calculator.dart # 统计计算
-│   ├── calculator.dart       # 快捷计算
-│   ├── constants.dart        # 常量
-│   ├── app_icons.dart        # 图标
-│   ├── backup_codec.dart     # 备份编解码
-│   └── app_refresh.dart      # 刷新控制
-├── services/                 # 服务
-│   └── import_export_service.dart
-└── l10n/                     # 国际化
-    ├── app_localizations.dart
-    └── app_localization_delegates.dart  # 仅中/英的本地化 delegate（精简体积）
 
-tool/
-├── build_release.ps1         # Windows 一键构建精简正式包
-└── build_release.sh          # macOS / Linux 一键构建精简正式包
-```
+### 构建与安装
 
-## 数据模型
-
-金额以"分"为单位存储（整数），显示时除以 100。
-
-| 表 | 字段 |
-|----|------|
-| categories | id, name, type, icon, color, sort_order, parent_id, is_default, is_hidden |
-| accounts | id, name, type, balance_cents, initial_balance_cents, currency, icon, color, include_in_net_worth, is_hidden |
-| transactions | id, type, amount_cents, category_id, account_id, date, time, note, merchant, reimbursement_status, created_at, updated_at, deleted_at |
-| tags | id, name, color |
-| budgets | id, period_type, amount_cents, category_id, start_date, end_date, include_transfer |
-| settings | key, value |
-
-默认分类：餐饮、交通、购物、居家、娱乐、医疗
-
-## 安装与运行
-
-### 前置条件
-
-- Flutter 3.x SDK
-- Android Studio 或 VS Code
-- Android 设备或模拟器
-
-### 获取项目
+#### 1. 克隆与运行
 
 ```bash
 git clone https://github.com/zhijianyang123/account_book-Refactored-Version.git
 cd account_book-Refactored-Version
-```
-
-### 安装依赖
-
-```bash
 flutter pub get
-```
-
-### 运行应用
-
-```bash
+flutter test
 flutter run
 ```
 
-### 构建 APK
-
-为获得最小体积，使用随仓库提供的脚本按 ABI 拆分构建：
+#### 2. 构建精简正式包（分 ABI + 混淆）
 
 ```powershell
 # Windows
@@ -178,90 +152,15 @@ powershell -ExecutionPolicy Bypass -File tool/build_release.ps1
 ```
 
 ```bash
-# macOS / Linux
+# Linux / macOS
 bash tool/build_release.sh
 ```
 
-脚本等价于：
+> 正式签名密钥 `android/key.properties` 与 `android/app/*.jks` 已加入 `.gitignore`，不会提交到仓库。
 
-```bash
-flutter build apk --release \
-  --split-per-abi \
-  --target-platform android-arm,android-arm64 \
-  --obfuscate --split-debug-info=build/symbols
-```
+---
 
-生成的 APK 位于 `build/app/outputs/flutter-apk/`，并会复制到 `dist/`：
+## 隐私与安全
 
-| 文件 | 适用设备 | 体积 |
-|------|----------|------|
-| `app-arm64-v8a-release.apk` | 绝大多数现代手机（推荐） | ~16.5 MB |
-| `app-armeabi-v7a-release.apk` | 较老的 32 位设备 | ~14.0 MB |
-
-> **注意**：发布签名配置位于 `android/key.properties`，keystore 为 `android/app/account_new.jks`，两者均已被 `.gitignore` 排除，不会上传到仓库。只要沿用同一 keystore，新包即可直接覆盖安装旧版本。
-
-### 安装包体积优化说明
-
-默认的 `flutter build apk --release` 会把三种 CPU 架构（`arm64-v8a`、`armeabi-v7a`、`x86_64`）全部打进同一个通用 APK，其中仅模拟器使用的 `x86_64` 就占约 19 MB。本项目的优化策略：
-
-1. **按 ABI 拆分**：每个架构单独打包，并剔除 `x86_64`，体积直接下降约 2/3。
-2. **Dart 符号混淆**：`--obfuscate` 让 `libapp.so` 再小约 1 MB；`--split-debug-info` 导出符号表用于还原崩溃堆栈（不入 APK）。
-3. **精简本地化**：`lib/l10n/app_localization_delegates.dart` 只引用英文与简体中文的翻译包，使 AOT 快照丢弃其余约 110 种语言（约 0.2 MB）。
-4. **图标 tree-shaking**：Flutter 默认会把 `MaterialIcons` 由 ~1.6 MB 裁剪到 ~18 KB。
-
-如需兼容模拟器的通用包，可执行 `flutter build apk --release`（体积较大）。
-
-## 使用指南
-
-### 记一笔
-
-1. 点击底部导航"明细"Tab
-2. 点击右下角"+"按钮
-3. 选择支出/收入类型
-4. 输入金额（支持快捷计算，如 `12+8` 自动得出 `20`）
-5. 选择分类（九宫格）
-6. 选择日期
-7. 填写备注（可选）
-8. 点击"保存"或"保存并继续"
-
-### 筛选与搜索
-
-1. 在明细页点击搜索/筛选图标
-2. 设置类型、分类、金额范围、日期范围等条件
-3. 支持组合筛选
-4. 可保存常用筛选条件供后续快速调用
-
-### 数据备份与迁移
-
-1. 进入"我的" → "数据管理"
-2. **导出**：选择导出范围（全部/按日期/按月份/按分类），点击保存到本地
-3. **导入**：选择备份 JSON 文件 → 预览 → 选择导入模式（覆盖/合并/追加）→ 执行导入
-4. 导入过程使用事务，失败自动回滚
-
-### 设置
-
-进入"我的" → "应用设置"：
-
-- **主题**：浅色/深色/跟随系统
-- **语言**：简体中文/English
-- **货币单位**：人民币 (CNY)
-- **一周第一天**：周一/周日
-- **默认记账类型**：支出/收入
-- **记账偏好**：保存后继续记下一笔、金额快捷计算、自动补零
-- **颜色方案**：自定义支出/收入颜色
-
-## 快捷键与技巧
-
-- 金额键盘支持快捷计算：输入 `12+8` 自动得出 `20`
-- 左滑账单可删除，删除后可撤销
-- 长按进入多选模式，支持批量删除和修改分类
-- 点击统计页饼图扇区可跳转到明细页并自动筛选该分类
-- 删除分类后，关联账单自动回退到"无类型"
-
-## 开源许可
-
-本项目开源，详见 [LICENSE](LICENSE) 文件。
-
-## 贡献
-
-欢迎提交 Issue 和 Pull Request。
+- 所有账目数据仅保存在本地设备，不上传云端。
+- 仓库严格排除签名密钥（`*.jks`、`*.keystore`、`key.properties`）、本地环境配置（`local.properties`）及个人截图与临时构建产物。
